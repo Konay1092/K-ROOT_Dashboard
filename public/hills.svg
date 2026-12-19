@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1500 270" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="mist" x2="0" y2="1"><stop stop-color="#d7c3f6"/><stop offset="1" stop-color="#f8e5f4"/></linearGradient>
+  <g id="pine" fill="#917abe"><path d="M0 0V-50" stroke="#917abe" stroke-width="4"/><ellipse cy="-47" rx="11" ry="8"/><ellipse cx="7" cy="-36" rx="14" ry="9"/><ellipse cx="-7" cy="-27" rx="15" ry="9"/></g>
+ </defs>
+ <circle cx="1280" cy="147" r="90" fill="#ffddbd"/>
+ <path d="M0 48Q105 63 263 148T531 161T817 195Q956 144 1010 159Q1162 188 1265 124T1500 48V270H0" fill="url(#mist)"/>
+ <path d="M0 101Q110 119 200 176T505 193T856 224Q1090 248 1243 184T1500 96V270H0" fill="#c5afea"/>
+ <path d="M0 171Q145 161 274 222T721 243T1129 231Q1307 240 1500 147V270H0" fill="#aa92d8"/>
+ <g fill="#8369aa" transform="translate(90 169)">
+  <path d="M-38-5v-50h5v50h18v-50h5v50h20v-50h5v50h18v-50h5v50h5v7h-86v-7Z"/>
+  <path d="M-58-67Q-36-54-3-83L0-94L3-83Q36-54 58-67L46-53H-46Z"/>
+  <path d="M-36-51H36M-36-12H36" stroke="#8369aa" stroke-width="5"/>
+ </g>
+ <use xlink:href="#pine" x="27" y="171"/>
+ <use xlink:href="#pine" x="156" y="189"/>
+ <use xlink:href="#pine" x="1430" y="193"/>
+ <use xlink:href="#pine" x="1463" y="172"/>
+ <path d="M0 159Q96 149 240 217T562 270H0M1500 146Q1407 232 919 270H1500" fill="#917abe"/>
+</svg>
