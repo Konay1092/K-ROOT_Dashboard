@@ -1,3 +1,4 @@
+import {currentToken,expireSession} from './session';
 import React, {useEffect, useRef, useState} from 'react';
 
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace(/\/$/, '');
@@ -5,17 +6,18 @@ export const photoSource = url => url?.startsWith('/') ? API + url : url;
 export async function api(path, options = {}) {
   const headers = {};
   if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
-  if (path.startsWith('/admin/')) headers.Authorization = 'Bearer ' + localStorage.getItem('nway_token');
+  const admin = path.startsWith('/admin/');
+  const token = admin ? currentToken() : null;
+  if (admin && !token) {
+    expireSession();
+    throw new Error('Session expired. Please log in again.');
+  }
+  if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(API + path, {...options, headers});
-  if (res.status === 401 && path.startsWith('/admin/')) logout();
+  if (res.status === 401 && token && token === localStorage.getItem('nway_token')) expireSession();
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.message || 'Request failed. Please try again.');
   return data;
-}
-
-export function logout() {
-  localStorage.removeItem('nway_token');
-  location.replace('/admin/login');
 }
 
 const paths = {

@@ -1,5 +1,7 @@
+import {logout} from './session';
+import WordPhoto from './WordPhoto';
 import React,{useEffect,useState} from 'react';
-import {api,logout,Icon,Picker,Search,Status,Pager,usePage,photoSource} from './controls';
+import {api,Icon,Picker,Search,Status,Pager,usePage,photoSource} from './controls';
 
 const Details=React.lazy(()=>import('./Details'));
 
@@ -134,7 +136,7 @@ function Module({resource,notify}){
       <Editor {...{resource,item,saved,notify}} cancel={()=>open('list')}/>}
   </div>;
   const paragraph=resource==='paragraphs';
-  const headers=paragraph?['Title','Paragraph','Spin title','Vocab','Created','Updated']:resource==='vocabulary'?['Korean','Burmese','English']:['Spin title','Created','Updated'];
+  const headers=paragraph?['Title','Paragraph','Spin title','Vocab','Created','Updated']:resource==='vocabulary'?['Photo','Korean','Burmese','English']:['Spin title','Created','Updated'];
   return <>
     <header className="module-heading" ref={heading}><div><h1>{config.label}</h1><p>{config.hint}</p></div>
       <button className="primary" onClick={()=>open('edit')}><Icon name="plus"/>Add {config.single}</button>
@@ -148,7 +150,7 @@ function Module({resource,notify}){
         <Search label={'Search '+config.label.toLowerCase()} value={search} change={s=>{setSearch(s);go(1)}}/>
         {resource==='paragraphs'&&<Picker filter value={topic} onChange={t=>{setTopic(t);go(1)}}/>}
       </div>
-      <div className={paragraph?'paragraph-list':undefined}>
+      <div className={paragraph?'paragraph-list':resource==='vocabulary'?'vocabulary-list':undefined}>
       <table className="records" aria-label={config.label} aria-busy={loading}>
         <thead><tr>{headers.map(h=><th key={h}>{h}</th>)}<th>Actions</th></tr></thead>
         <tbody>{loading?<TableSkeleton columns={headers.length+1} count={limit}/>:rows?.map((row,i)=>{
@@ -161,10 +163,15 @@ function Module({resource,notify}){
               <td data-label="Vocab"><span title={vocab.map(w=>w.korean).join(', ')}>{vocab.length} {vocab.length===1?'vocab':'vocabs'}</span></td>
               <td data-label="Created">{date(row.createdAt)}</td>
               <td data-label="Updated">{date(row.updatedAt)}</td>
+            </> : resource==='vocabulary' ? <>
+              <td data-label="Photo"><WordPhoto word={row}/></td>
+              <td data-label="Korean"><strong className="title" lang="ko">{row.korean}</strong></td>
+              <td data-label="Burmese" lang="my">{row.burmese}</td>
+              <td data-label="English">{row.english}</td>
             </> : <>
-              <td><div className="title"><span className={'tile t'+i%5}><Icon name={resource}/></span>{row.name||row.korean}</div></td>
-              <td data-label={headers[1]}>{row.burmese||date(row.createdAt)}</td>
-              <td data-label={headers[2]}>{row.english||date(row.updatedAt)}</td>
+              <td><div className="title"><span className={'tile t'+i%5}><Icon name={resource}/></span>{row.name}</div></td>
+              <td data-label="Created">{date(row.createdAt)}</td>
+              <td data-label="Updated">{date(row.updatedAt)}</td>
             </>}
             <td><div className="actions">
               <button className="view" onClick={()=>open('details',row)}>View details</button>

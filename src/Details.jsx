@@ -1,3 +1,4 @@
+import WordPhoto from './WordPhoto';
 import React,{useEffect} from 'react';
 import {Icon} from './controls';
 
@@ -19,10 +20,13 @@ export default function Details({resource,item,edit,words,date,single}){
       </div>
       <button className="view" onClick={edit}><Icon name="edit"/>Edit {single}</button>
     </header>
-    {word && <dl className="meanings">
+    {word && <div className="word-summary">
+      <WordPhoto word={item} large/>
+      <dl className="meanings">
       <div><dt>Burmese</dt><dd lang="my">{item.burmese}</dd></div>
       <div><dt>English</dt><dd lang="en">{item.english}</dd></div>
-    </dl>}
+      </dl>
+    </div>}
     {paragraph && <>
       <section className="panel passage-text" aria-labelledby="passage-label">
         <h2 id="passage-label">Paragraph</h2>
