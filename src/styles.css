@@ -340,3 +340,15 @@ html:has(.shell)::-webkit-scrollbar,.shell ::-webkit-scrollbar{display:none}
   @keyframes photo-out{to{opacity:0;transform:translateY(6px) scale(.97)}}
   @keyframes photo-fade{from{opacity:0}to{opacity:1}}
 }
+
+.academy-record {overflow-wrap:anywhere}
+.academy-record dl {margin:18px 0 24px}
+.academy-record dl div {padding:14px 0;border-bottom:1px solid var(--line)}
+.academy-record dt {color:var(--muted);font-size:13px;font-weight:600}
+.academy-record dd {white-space:pre-wrap;margin:5px 0 0;line-height:1.8;font-size:17px}
+.shell fieldset select {min-width:0;width:100%}
+@media(max-width:760px){
+  .shell aside nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .shell aside nav button {line-height:1.25;padding:7px 2px;font-size:12px;min-height:40px}
+  .shell aside nav svg {display:none}
+}

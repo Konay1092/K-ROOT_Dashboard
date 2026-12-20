@@ -21,6 +21,10 @@ export async function api(path, options = {}) {
 }
 
 const paths = {
+  school:'M2 9l10-6 10 6M4 9v12h16V9M9 21v-7h6v7M12 8v2',
+  teacher:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0',
+  courses:'M2 8l10-5 10 5-10 5zM6 10v7q6 5 12 0v-7M22 8v8',
+  inquiries:'M2 5h20v14H2zM2 5l10 8L22 5',
   'spin-titles':'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0M12 2v7m0 6v7M2 12h7m6 0h7',
   vocabulary:'M2 5h12M8 2v3m4 0C11 10 8 14 3 16m2-8c1 3 3 5 6 7m1 6 5-12 5 12m-8-4h6',
   paragraphs:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -39,7 +43,7 @@ export function usePage(resource, search, page, limit, spinTitleId='', refresh=0
   const [state,set] = useState({});
   // The current API interprets search as a regular expression. Match literal user input.
   const literal = Array.from(search.trim(), c => '^$.*+?()[]{}|\\'.includes(c) ? '\\'+c : c).join('');
-  const url = '/admin/'+resource+'?'+new URLSearchParams({search:literal,page,limit,...(spinTitleId && {spinTitleId})});
+  const url = '/admin/'+resource+'?'+new URLSearchParams({search:['courses','inquiries'].includes(resource)?search.trim():literal,page,limit,...(spinTitleId && {spinTitleId})});
   const [retry,again] = useState(0);
   const key = [url,refresh,retry].join('|');
   useEffect(()=>{

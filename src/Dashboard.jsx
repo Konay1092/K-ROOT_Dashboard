@@ -42,7 +42,16 @@ function DetailsSkeleton({resource}){
   </div>;
 }
 
+const socialExamples={
+  facebook:'https://www.facebook.com/yourpage',
+  telegram:'https://t.me/yourchannel',
+  tiktok:'https://www.tiktok.com/@youraccount'
+};
 const modules = {
+  school:{label:'School profile',profile:true,fields:{name:'School name',about:'About the school',focus:'Teaching goals',facebook:'Facebook',telegram:'Telegram',tiktok:'TikTok'}},
+  teacher:{label:'Teacher profile',profile:true,fields:{name:'Display name',about:'Teacher biography',focus:'Inside a lesson'}},
+  courses:{label:'Courses',single:'course',hint:'Publish classes or save them as drafts.',fields:{name:'Course name',level:'Level',schedule:'Start date and schedule (Myanmar time)',format:'Format and duration',fee:'Tuition fee',description:'What students will learn',status:'Visibility'}},
+  inquiries:{label:'Inquiries',single:'inquiry',hint:'Review student messages and track follow-up.',fields:{status:'Inquiry status'}},
   'spin-titles': {label:'Spin titles',single:'spin title',hint:'Organize paragraphs by topic for the spin wheel.',fields:{name:'Spin title'}},
   vocabulary: {label:'Vocabulary',single:'word',hint:'Manage Korean words and their Burmese and English meanings.',fields:{korean:'Korean',burmese:'Burmese',english:'English'}},
   paragraphs: {label:'Paragraphs',single:'paragraph',hint:'Manage Korean passages and their vocabulary.',fields:{title:'Paragraph title',description:'Paragraph text'}}
@@ -89,7 +98,7 @@ export default function Dashboard({notify}){
       You’ll need to log in again to access the dashboard. Any unsaved changes will be lost.
     </Confirmation>}
     <div className="workspace">
-      <main><Module key={active} resource={active} notify={notify}/></main>
+      <main>{modules[active].profile?<Profile key={active} resource={active} notify={notify}/>:<Module key={active} resource={active} notify={notify}/>}</main>
       <footer className="dashboard-footer">
         <span><img src="/brand.svg?v=sprout" width="23" height="23" alt=""/>© 2026 K-ROOT</span>
         <span>Developed by <strong>SaeHa</strong></span>
@@ -102,6 +111,7 @@ function Module({resource,notify}){
   const [screen,show]=useState('list'),[item,setItem]=useState(null);
   const heading=useStickyHeight('--heading-height',screen);
   const config=modules[resource];
+  const inbox=resource==="inquiries", course=resource==="courses";
   const [page,go]=useState(1),[limit,resize]=useState(10);
   const [search,setSearch]=useState(''),[topic,setTopic]=useState(null);
   const [busy,setBusy]=useState(false);
@@ -130,16 +140,25 @@ function Module({resource,notify}){
   }
   if(screen!=='list')return <div className="single">
     <button className="back" onClick={()=>open('list')}><Icon name="prev"/>All {config.label.toLowerCase()}</button>
-    {screen==='details'?<React.Suspense fallback={<DetailsSkeleton resource={resource}/>}>
+    {inbox || (course&&screen==='details')?
+      <article className="panel sheet academy-record">
+        <h1>{item.name}</h1>
+        <p>{date(item.createdAt)}</p>
+        <dl>{Object.entries(inbox?{contact:'Contact',courseName:'Course',message:'Question'}:config.fields).map(([key,label])=>
+          <div key={key}><dt>{label}</dt><dd>{item[key]}</dd></div>)}</dl>
+        {inbox?<Editor {...{resource,item,saved,notify}} cancel={()=>open('list')}/>:
+          <button className="primary" onClick={()=>show('edit')}>Edit course</button>}
+      </article>:
+    screen==='details'?<React.Suspense fallback={<DetailsSkeleton resource={resource}/>}>
       <Details {...{resource,item,date}} words={relations(item)} single={config.single} edit={()=>show('edit')}/>
     </React.Suspense>:
       <Editor {...{resource,item,saved,notify}} cancel={()=>open('list')}/>}
   </div>;
   const paragraph=resource==='paragraphs';
-  const headers=paragraph?['Title','Paragraph','Spin title','Vocab','Created','Updated']:resource==='vocabulary'?['Photo','Korean','Burmese','English']:['Spin title','Created','Updated'];
+  const headers=inbox?['Student','Course','Status','Received']:course?['Course','Schedule','Fee','Visibility']:paragraph?['Title','Paragraph','Spin title','Vocab','Created','Updated']:resource==='vocabulary'?['Photo','Korean','Burmese','English']:['Spin title','Created','Updated'];
   return <>
     <header className="module-heading" ref={heading}><div><h1>{config.label}</h1><p>{config.hint}</p></div>
-      <button className="primary" onClick={()=>open('edit')}><Icon name="plus"/>Add {config.single}</button>
+      {!inbox&&<button className="primary" onClick={()=>open('edit')}><Icon name="plus"/>Add {config.single}</button>}
     </header>
     {pendingDelete&&<Confirmation title={'Delete this '+config.single+'?'} action="Delete"
       destructive busy={busy} cancel={()=>setPendingDelete(null)} confirm={remove}>
@@ -156,7 +175,12 @@ function Module({resource,notify}){
         <tbody>{loading?<TableSkeleton columns={headers.length+1} count={limit}/>:rows?.map((row,i)=>{
           const vocab=relations(row);
           return <tr key={row._id}>
-            {paragraph ? <>
+            {course||inbox ? <>
+              <td><strong className="title">{row.name}</strong></td>
+              <td data-label={headers[1]}>{inbox?row.courseName:row.schedule}</td>
+              <td data-label={headers[2]}>{inbox?row.status:row.fee}</td>
+              <td data-label={headers[3]}>{inbox?date(row.createdAt):row.status}</td>
+            </> : paragraph ? <>
               <td><strong className="title">{row.title}</strong></td>
               <td data-label="Paragraph"><span className="preview" lang="ko" title={row.description}>{row.description}</span></td>
               <td data-label="Spin title">{row.spinTitle?.name||'Unavailable title'}</td>
@@ -175,7 +199,7 @@ function Module({resource,notify}){
             </>}
             <td><div className="actions">
               <button className="view" onClick={()=>open('details',row)}>View details</button>
-              <button onClick={()=>open('edit',row)}>Edit</button>
+              {!inbox&&<button onClick={()=>open('edit',row)}>Edit</button>}
               <button className="danger" disabled={busy} aria-label={'Delete '+(row.title||row.korean||row.name)} title="Delete" onClick={()=>setPendingDelete(row)}><Icon name="trash"/></button>
             </div></td>
           </tr>
@@ -188,7 +212,7 @@ function Module({resource,notify}){
   </>
 }
 
-function PhotoPicker({original,file,change,removed,remove,reportError}){
+function PhotoPicker({label="Flashcard",original,file,change,removed,remove,reportError}){
   const [preview,setPreview]=useState('');
   useEffect(()=>{
     if(!file){setPreview('');return}
@@ -209,9 +233,9 @@ function PhotoPicker({original,file,change,removed,remove,reportError}){
     remove(false);
   }
   return <div className="field">
-    <label htmlFor="photo">Flashcard photo (optional)</label>
+    <label htmlFor="photo">{label} photo (optional)</label>
     <div className="photo-picker">
-      {src&&<img src={src} alt="Flashcard preview" onError={()=>{
+      {src&&<img src={src} alt={label+" preview"} onError={()=>{
         if(file){change(null);reportError('Could not read this photo. Choose another image.')}
       }}/>}
       <div>
@@ -241,7 +265,7 @@ function Editor({resource,item,saved,cancel,notify}){
     const body={};
     for(const [key,label] of Object.entries(config.fields)){
       body[key]=form.get(key).trim();
-      if(!body[key])return reportError('Enter '+label.toLowerCase()+'.');
+      if(!body[key]&&(!config.profile||key==='name'))return reportError('Enter '+label.toLowerCase()+'.');
     }
     if(paragraph){
       if(!spin?._id)return reportError('Select a spin title.');
@@ -257,12 +281,20 @@ function Editor({resource,item,saved,cancel,notify}){
         if(photo)payload.set('photo',photo);
         if(removed)payload.set('removePhoto','true');
       }
-      await api('/admin/'+resource+(item?'/'+item._id:''),{method:item?'PATCH':'POST',body:payload});
+      await api('/admin/'+resource+(item&&!config.profile?'/'+item._id:''),{method:item?'PATCH':'POST',body:payload});
       saved();
     }catch(e){reportError(e.message);setBusy(false)}
   }
   function input(key){
-    return <label key={key}>{config.fields[key]}<input name={key} defaultValue={item?.[key]||''} required minLength={['title','name'].includes(key)?2:1}/></label>
+    if(resource==='school' && socialExamples[key])return <label key={key}>{config.fields[key]} link (optional)
+      <input type="url" name={key} placeholder={socialExamples[key]} maxLength={500} defaultValue={item?.[key]||''}/>
+    </label>;
+    if(key==='status'){
+      const choices=resource==='courses'?['Draft','Published']:['New','Contacted','Enrolled','Closed'];
+      return <label key={key}>{config.fields[key]}<select name={key} defaultValue={item?.status||choices[0]}>{choices.map(c=><option key={c}>{c}</option>)}</select></label>
+    }
+    if(['about','focus','description'].includes(key))return <label key={key}>{config.fields[key]}<textarea name={key} rows="5" maxLength={config.profile?3000:4000} defaultValue={item?.[key]} required={!config.profile}/></label>;
+    return <label key={key}>{config.fields[key]}<input name={key} defaultValue={item?.[key]||''} required maxLength={key==='schedule'?300:resource==='courses'||config.profile?150:undefined} minLength={['title','name'].includes(key)&&!config.profile&&resource!=='courses'?2:1}/></label>
   }
   function invalid(event){
     event.preventDefault();
@@ -271,8 +303,8 @@ function Editor({resource,item,saved,cancel,notify}){
     input.focus();
     reportError(input.validationMessage);
   }
-  return <form className="panel sheet" onSubmit={submit} onInvalid={invalid}>
-    <h1>{item?'Edit':'Add'} {config.single}</h1>
+  return <form className={resource==='inquiries'?'':'panel sheet'} onSubmit={submit} onInvalid={invalid}>
+    {resource!=='inquiries'&&<h1>{config.profile?config.label:(item?'Edit ':'Add ')+config.single}</h1>}
     <fieldset disabled={busy}>
       {paragraph?<>
 
@@ -280,8 +312,31 @@ function Editor({resource,item,saved,cancel,notify}){
         <label>Paragraph text<textarea lang="ko" name="description" rows="5" defaultValue={item?.description||''} required/></label>
         <div className="field">Vocabulary (optional)<Picker multi value={words} onChange={setWords}/></div>
       </>:Object.keys(config.fields).map(input)}
-      {resource==='vocabulary'&&<PhotoPicker reportError={reportError} original={item?.photoUrl} file={photo} change={setPhoto} removed={removed} remove={setRemoved}/>}
-      <div className="save"><button type="button" onClick={cancel}>Cancel</button><button className="primary" aria-busy={busy}>{busy?<Working>{item?'Updating…':'Creating…'}</Working>:'Save changes'}</button></div>
+      {(resource==='vocabulary'||config.profile)&&<PhotoPicker label={config.profile?config.label:undefined} reportError={reportError} original={item?.photoUrl} file={photo} change={setPhoto} removed={removed} remove={setRemoved}/>}
+      <div className="save"><button type="button" onClick={cancel}>{config.profile?"Reset changes":"Cancel"}</button><button className="primary" aria-busy={busy}>{busy?<Working>{item?'Updating…':'Creating…'}</Working>:'Save changes'}</button></div>
     </fieldset>
   </form>
+}
+
+function Profile({resource,notify}){
+  const [record,setRecord]=useState(null);
+  const [version,reload]=useState(0);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    const control=new AbortController();
+    setError('');
+    setRecord(null);
+    window.scrollTo(0,0);
+    api('/admin/'+resource,{signal:control.signal}).then(data=>{
+      if(!control.signal.aborted)setRecord(data);
+    }).catch(e=>{if(!control.signal.aborted)setError(e.message)});
+    return ()=>control.abort();
+  },[resource,version]);
+  const reset=()=>reload(n=>n+1);
+  return <div className="single">
+    {error?<Status result={{error,retry:reset}}/>:record?
+      <Editor resource={resource} item={record} notify={notify} cancel={reset}
+        saved={()=>{notify(modules[resource].label+' updated');reset()}}/>:
+      <DetailsSkeleton resource={resource}/>}
+  </div>
 }
